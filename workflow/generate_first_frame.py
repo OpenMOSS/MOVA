@@ -40,7 +40,7 @@ except ImportError:
     _OpenAI = None
 
 from config import DASHSCOPE_MULTIMODAL_GENERATION_URL, GEMINI_API_URL, GEMINI_MODEL, MINIMAX_BASE_URL, MINIMAX_MODEL
-from api_utils import setup_dashscope_url, resolve_api_keys
+from api_utils import setup_dashscope_url, resolve_api_keys, minimax_sampling_options
 
 
 # ============================================================================
@@ -219,10 +219,8 @@ def generate_image_prompt_minimax(
     if _OpenAI is None:
         raise ImportError("使用 MiniMax 需安装 openai: pip install openai")
 
-    client = _OpenAI(
-        api_key=api_key,
-        base_url=base_url or MINIMAX_BASE_URL,
-    )
+    base_url = base_url or MINIMAX_BASE_URL
+    client = _OpenAI(api_key=api_key, base_url=base_url)
 
     user_prompt = IMAGE_PROMPT_USER.format(user_input=user_input)
 
@@ -232,7 +230,7 @@ def generate_image_prompt_minimax(
             {"role": "system", "content": IMAGE_PROMPT_SYSTEM},
             {"role": "user", "content": user_prompt},
         ],
-        temperature=0.7,
+        **minimax_sampling_options(model, base_url),
     )
 
     content = response.choices[0].message.content or ""
