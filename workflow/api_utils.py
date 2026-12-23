@@ -9,6 +9,13 @@ from typing import Optional, Tuple
 from config import DASHSCOPE_BASE_URL
 
 
+def minimax_sampling_options(model: str, base_url: str) -> dict:
+    # The direct M4 API fixes temperature at 1; leave it unset on that route.
+    if model == 'MiniMax-M4' and base_url.rstrip('/') == 'https://api.minimax.io/v1':
+        return {}
+    return {'temperature': 0.7}
+
+
 def resolve_api_keys(
     api_key: Optional[str] = None,
     qwen_api_key: Optional[str] = None,

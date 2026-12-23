@@ -331,6 +331,34 @@ class TestImagePromptMinimax(unittest.TestCase):
         self.assertLessEqual(temp, 1.0)
 
 
+class TestMiniMaxSampling(unittest.TestCase):
+    def test_sampling_for_both_prompt_workflows(self):
+        from generate_first_frame import generate_image_prompt_minimax
+        from prompt_rewriter_with_image import generate_video_description_minimax
+
+        for generate, extra in (
+            (generate_image_prompt_minimax, {}),
+            (generate_video_description_minimax, {'first_frame_elements': 'a cat'}),
+        ):
+            for model, base_url, temperature in (
+                ('MiniMax-M4', 'https://api.minimax.io/v1/', None),
+                ('MiniMax-M3', 'https://api.minimax.io/v1', 0.7),
+                ('MiniMax-M4', 'https://custom.example/v1', 0.7),
+            ):
+                with self.subTest(workflow=generate.__name__, model=model, base_url=base_url):
+                    with patch(f'{generate.__module__}._OpenAI') as client:
+                        create = client.return_value.chat.completions.create
+                        create.return_value.choices[0].message.content = 'prompt'
+                        generate(user_input='cat', api_key='test', model=model, base_url=base_url, **extra)
+                        client.assert_called_once_with(api_key='test', base_url=base_url)
+                        request = create.call_args.kwargs
+                        self.assertEqual(request['model'], model)
+                        if temperature is None:
+                            self.assertNotIn('temperature', request)
+                        else:
+                            self.assertEqual(request['temperature'], temperature)
+
+
 class TestProviderFallbackChain(unittest.TestCase):
     """Tests for the Gemini → Qwen → MiniMax fallback chain."""
 
